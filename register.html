@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register - Disk Space Rental System</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <!-- Navigation Bar -->
+    <nav class="navbar">
+        <div class="navbar-container">
+            <div class="logo">
+                <i class="fas fa-server"></i>
+                <span>Disk Space Rental</span>
+            </div>
+            <ul class="nav-menu">
+                <li><a href="index.html" class="nav-link">Home</a></li>
+                <li><a href="login.html" class="nav-link">Login</a></li>
+                <li><a href="register.html" class="nav-link active">Register</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="auth-container">
+        <div class="auth-card">
+            <h2><i class="fas fa-user-plus"></i> Create Your Account</h2>
+            
+            <!-- User Type Selector -->
+            <div class="user-type-selector">
+                <label class="radio-label">
+                    <input type="radio" name="userType" value="renter" checked onchange="toggleProviderFields()">
+                    <span>Storage Renter</span>
+                    <small>I want to rent disk space</small>
+                </label>
+                <label class="radio-label">
+                    <input type="radio" name="userType" value="owner" onchange="toggleProviderFields()">
+                    <span>Storage Provider</span>
+                    <small>I want to rent out my disk space</small>
+                </label>
+            </div>
+
+            <!-- Registration Form -->
+            <form id="registerForm" method="POST" action="backend/register.php" onsubmit="validateRegisterForm(event)">
+                
+                <!-- Basic Information -->
+                <div class="form-group">
+                    <label for="fullName"><i class="fas fa-user"></i> Full Name</label>
+                    <input type="text" id="fullName" name="fullName" placeholder="Enter your full name" required>
+                    <span class="error-msg" id="fullNameError"></span>
+                </div>
+
+                <div class="form-group">
+                    <label for="email"><i class="fas fa-envelope"></i> Email Address</label>
+                    <input type="email" id="email" name="email" placeholder="your.email@example.com" required>
+                    <span class="error-msg" id="emailError"></span>
+                </div>
+
+                <div class="form-group">
+                    <label for="phone"><i class="fas fa-phone"></i> Phone Number</label>
+                    <input type="tel" id="phone" name="phone" placeholder="9876543210" pattern="[0-9]{10}" required>
+                    <span class="error-msg" id="phoneError"></span>
+                </div>
+
+                <div class="form-group">
+                    <label for="password"><i class="fas fa-lock"></i> Password</label>
+                    <div class="password-field">
+                        <input type="password" id="password" name="password" placeholder="At least 8 characters" required>
+                        <i class="fas fa-eye" onclick="togglePassword('password')"></i>
+                    </div>
+                    <small>Password must be at least 8 characters with numbers and special characters</small>
+                    <span class="error-msg" id="passwordError"></span>
+                </div>
+
+                <div class="form-group">
+                    <label for="confirmPassword"><i class="fas fa-lock"></i> Confirm Password</label>
+                    <div class="password-field">
+                        <input type="password" id="confirmPassword" name="confirmPassword" placeholder="Confirm your password" required>
+                        <i class="fas fa-eye" onclick="togglePassword('confirmPassword')"></i>
+                    </div>
+                    <span class="error-msg" id="confirmPasswordError"></span>
+                </div>
+
+                <!-- Storage Provider Only Fields -->
+                <div id="providerFields" style="display:none;">
+                    <hr style="margin: 20px 0;">
+                    <p style="text-align: center; color: #666; margin-bottom: 20px;">
+                        <strong>Storage Provider Information</strong>
+                    </p>
+
+                    <div class="form-group">
+                        <label for="totalSpace"><i class="fas fa-database"></i> Total Disk Space Available (GB)</label>
+                        <input type="number" id="totalSpace" name="totalSpace" placeholder="e.g., 100" min="1" max="1000">
+                        <span class="error-msg" id="totalSpaceError"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="pricePerGB"><i class="fas fa-tag"></i> Price per GB per Month (₹)</label>
+                        <input type="number" id="pricePerGB" name="pricePerGB" placeholder="e.g., 50" step="0.01" min="1" max="10000">
+                        <small>Set competitive pricing to attract renters</small>
+                        <span class="error-msg" id="pricePerGBError"></span>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-full">Create Account</button>
+            </form>
+
+            <div class="auth-footer">
+                <p>Already have an account? <a href="login.html">Login here</a></p>
+            </div>
+
+            <div id="successMessage" class="success-msg" style="display:none;">
+                ✓ Registration successful! Redirecting to login...
+            </div>
+
+            <div id="errorMessage" class="error-msg" style="display:none;"></div>
+        </div>
+    </div>
+
+    <script>
+        function toggleProviderFields() {
+            const userType = document.querySelector('input[name="userType"]:checked').value;
+            const providerFields = document.getElementById('providerFields');
+            
+            if (userType === 'owner') {
+                providerFields.style.display = 'block';
+                document.getElementById('totalSpace').required = true;
+                document.getElementById('pricePerGB').required = true;
+            } else {
+                providerFields.style.display = 'none';
+                document.getElementById('totalSpace').required = false;
+                document.getElementById('pricePerGB').required = false;
+            }
+        }
+
+        function togglePassword(fieldId) {
+            const field = document.getElementById(fieldId);
+            const icon = event.target;
+            
+            if (field.type === 'password') {
+                field.type = 'text';
+                icon.classList.remove('fa-eye');
+                icon.classList.add('fa-eye-slash');
+            } else {
+                field.type = 'password';
+                icon.classList.remove('fa-eye-slash');
+                icon.classList.add('fa-eye');
+            }
+        }
+
+        function validateRegisterForm(e) {
+            e.preventDefault();
+            let isValid = true;
+
+            // Validate Full Name
+            const fullName = document.getElementById('fullName').value.trim();
+            if (fullName.length < 3) {
+                document.getElementById('fullNameError').textContent = 'Name must be at least 3 characters';
+                isValid = false;
+            } else {
+                document.getElementById('fullNameError').textContent = '';
+            }
+
+            // Validate Email
+            const email = document.getElementById('email').value.trim();
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!emailRegex.test(email)) {
+                document.getElementById('emailError').textContent = 'Please enter a valid email';
+                isValid = false;
+            } else {
+                document.getElementById('emailError').textContent = '';
+            }
+
+            // Validate Phone
+            const phone = document.getElementById('phone').value.trim();
+            if (phone.length !== 10 || isNaN(phone)) {
+                document.getElementById('phoneError').textContent = 'Phone must be 10 digits';
+                isValid = false;
+            } else {
+                document.getElementById('phoneError').textContent = '';
+            }
+
+            // Validate Password
+            const password = document.getElementById('password').value;
+            const passwordRegex = /^(?=.*[0-9])(?=.*[!@#$%^&*])[a-zA-Z0-9!@#$%^&*]{8,}$/;
+            if (!passwordRegex.test(password)) {
+                document.getElementById('passwordError').textContent = 'Password must have 8+ chars, numbers, and symbols';
+                isValid = false;
+            } else {
+                document.getElementById('passwordError').textContent = '';
+            }
+
+            // Validate Password Confirmation
+            const confirmPassword = document.getElementById('confirmPassword').value;
+            if (password !== confirmPassword) {
+                document.getElementById('confirmPasswordError').textContent = 'Passwords do not match';
+                isValid = false;
+            } else {
+                document.getElementById('confirmPasswordError').textContent = '';
+            }
+
+            // Validate Provider Fields if Owner
+            const userType = document.querySelector('input[name="userType"]:checked').value;
+            if (userType === 'owner') {
+                const totalSpace = document.getElementById('totalSpace').value;
+                const pricePerGB = document.getElementById('pricePerGB').value;
+
+                if (!totalSpace || totalSpace < 1) {
+                    document.getElementById('totalSpaceError').textContent = 'Enter valid storage amount';
+                    isValid = false;
+                } else {
+                    document.getElementById('totalSpaceError').textContent = '';
+                }
+
+                if (!pricePerGB || pricePerGB < 1) {
+                    document.getElementById('pricePerGBError').textContent = 'Enter valid price';
+                    isValid = false;
+                } else {
+                    document.getElementById('pricePerGBError').textContent = '';
+                }
+            }
+
+            if (isValid) {
+                document.getElementById('registerForm').submit();
+            }
+        }
+    </script>
+</body>
+</html>

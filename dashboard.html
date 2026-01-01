@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Disk Space Rental System</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="navbar-container">
+            <div class="logo">
+                <i class="fas fa-server"></i>
+                <span>Disk Space Rental</span>
+            </div>
+            <ul class="nav-menu">
+                <li><a href="index.html" class="nav-link">Home</a></li>
+                <li class="nav-user">
+                    <span id="userNameDisplay">User</span>
+                    <a href="backend/logout.php" class="btn btn-sm">Logout</a>
+                </li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="dashboard-container">
+        
+        <!-- OWNER DASHBOARD -->
+        <div id="ownerDashboard" style="display:none;">
+            
+            <!-- Profile Section -->
+            <section class="dashboard-section">
+                <h2><i class="fas fa-user"></i> Your Profile</h2>
+                <div class="profile-card">
+                    <div class="profile-info">
+                        <p><strong>Name:</strong> <span id="ownerName">-</span></p>
+                        <p><strong>Email:</strong> <span id="ownerEmail">-</span></p>
+                        <p><strong>Phone:</strong> <span id="ownerPhone">-</span></p>
+                        <p><strong>Total Space:</strong> <span id="ownerTotalSpace">-</span> GB</p>
+                        <p><strong>Price:</strong> ₹<span id="ownerPrice">-</span>/GB/month</p>
+                    </div>
+                    <button class="btn btn-secondary">Edit Profile</button>
+                </div>
+            </section>
+
+            <!-- Storage Plans Section -->
+            <section class="dashboard-section">
+                <h2><i class="fas fa-database"></i> Your Storage Plans</h2>
+                <table class="dashboard-table">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Storage (GB)</th>
+                            <th>Price (₹)</th>
+                            <th>Status</th>
+                            <th>Created</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ownerPlansTable">
+                        <tr><td colspan="5" style="text-align:center;">Loading plans...</td></tr>
+                    </tbody>
+                </table>
+            </section>
+
+            <!-- Earnings Section -->
+            <section class="dashboard-section">
+                <h2><i class="fas fa-money-bill"></i> Your Earnings</h2>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <h3>₹<span id="totalEarnings">0</span></h3>
+                        <p>Total Earnings</p>
+                    </div>
+                    <div class="stat-card">
+                        <h3>₹<span id="monthEarnings">0</span></h3>
+                        <p>This Month</p>
+                    </div>
+                    <div class="stat-card">
+                        <h3><span id="allocations">0</span></h3>
+                        <p>Allocations</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Transactions Section -->
+            <section class="dashboard-section">
+                <h2><i class="fas fa-exchange-alt"></i> Rental Transactions</h2>
+                <table class="dashboard-table">
+                    <thead>
+                        <tr>
+                            <th>Renter Email</th>
+                            <th>Plan (GB)</th>
+                            <th>Price (₹)</th>
+                            <th>Start Date</th>
+                            <th>End Date</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ownerTransactionsTable">
+                        <tr><td colspan="6" style="text-align:center;">No transactions yet</td></tr>
+                    </tbody>
+                </table>
+            </section>
+        </div>
+
+        <!-- RENTER DASHBOARD -->
+        <div id="renterDashboard" style="display:none;">
+            
+            <!-- Browse Plans Section -->
+            <section class="dashboard-section">
+                <h2><i class="fas fa-search"></i> Browse Available Plans</h2>
+                <input type="text" id="searchPlans" placeholder="Search by owner email..." class="search-input" onkeyup="filterPlans()">
+                <table class="dashboard-table">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Owner Email</th>
+                            <th>Storage (GB)</th>
+                            <th>Price (₹/month)</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="renterPlansTable">
+                        <tr><td colspan="6" style="text-align:center;">Loading plans...</td></tr>
+                    </tbody>
+                </table>
+            </section>
+
+            <!-- My Purchases Section -->
+            <section class="dashboard-section">
+                <h2><i class="fas fa-shopping-cart"></i> My Purchases</h2>
+                <table class="dashboard-table">
+                    <thead>
+                        <tr>
+                            <th>Owner</th>
+                            <th>Storage (GB)</th>
+                            <th>Price (₹)</th>
+                            <th>Start Date</th>
+                            <th>End Date</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="renterPurchasesTable">
+                        <tr><td colspan="7" style="text-align:center;">No purchases yet</td></tr>
+                    </tbody>
+                </table>
+            </section>
+
+            <!-- Storage Usage Section -->
+            <section class="dashboard-section">
+                <h2><i class="fas fa-chart-pie"></i> Storage Usage</h2>
+                <div class="storage-usage">
+                    <div class="usage-card">
+                        <h3>Total Space: <span id="totalRentedSpace">0</span> GB</h3>
+                        <p>Used: <span id="usedSpace">0</span> GB | Available: <span id="availableSpace">0</span> GB</p>
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="usagePercentage" style="width: 0%"></div>
+                        </div>
+                        <p style="text-align:center; margin-top:10px;"><span id="usagePercent">0</span>% Used</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Quick Actions -->
+            <section class="dashboard-section">
+                <h2><i class="fas fa-lightning-bolt"></i> Quick Actions</h2>
+                <div class="action-buttons">
+                    <a href="file-upload.html" class="btn btn-primary"><i class="fas fa-cloud-upload-alt"></i> Upload Files</a>
+                    <a href="file-view.html" class="btn btn-primary"><i class="fas fa-file-alt"></i> View Files</a>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/axios/0.21.1/axios.min.js"></script>
+    <script>
+        // Determine user type and load appropriate dashboard
+        document.addEventListener('DOMContentLoaded', function() {
+            loadDashboard();
+        });
+
+        async function loadDashboard() {
+            try {
+                const response = await fetch('backend/get_dashboard_data.php');
+                const data = await response.json();
+                
+                if (data.success) {
+                    document.getElementById('userNameDisplay').textContent = data.user.full_name;
+                    
+                    if (data.user.user_type === 'owner') {
+                        loadOwnerDashboard(data);
+                    } else {
+                        loadRenterDashboard(data);
+                    }
+                } else {
+                    window.location.href = 'login.html';
+                }
+            } catch (error) {
+                console.error('Error loading dashboard:', error);
+                window.location.href = 'login.html';
+            }
+        }
+
+        function loadOwnerDashboard(data) {
+            const user = data.user;
+            document.getElementById('ownerDashboard').style.display = 'block';
+            
+            document.getElementById('ownerName').textContent = user.full_name;
+            document.getElementById('ownerEmail').textContent = user.email;
+            document.getElementById('ownerPhone').textContent = user.phone;
+            document.getElementById('ownerTotalSpace').textContent = user.total_space;
+            document.getElementById('ownerPrice').textContent = user.price_per_gb;
+            
+            document.getElementById('totalEarnings').textContent = data.earnings.total || 0;
+            document.getElementById('monthEarnings').textContent = data.earnings.thisMonth || 0;
+            document.getElementById('allocations').textContent = data.earnings.allocations || 0;
+            
+            // Load plans and transactions
+            loadOwnerPlans(data.plans);
+            loadOwnerTransactions(data.transactions);
+        }
+
+        function loadOwnerPlans(plans) {
+            const tbody = document.getElementById('ownerPlansTable');
+            if (plans.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">No plans created yet</td></tr>';
+                return;
+            }
+
+            let html = '';
+            plans.forEach((plan, index) => {
+                html += `
+                    <tr>
+                        <td>${index + 1}</td>
+                        <td>${plan.storage_gb}</td>
+                        <td>₹${plan.price_per_month}</td>
+                        <td><span class="badge ${plan.status === 'available' ? 'badge-active' : 'badge-inactive'}">${plan.status}</span></td>
+                        <td>${new Date(plan.created_date).toLocaleDateString()}</td>
+                    </tr>
+                `;
+            });
+            tbody.innerHTML = html;
+        }
+
+        function loadOwnerTransactions(transactions) {
+            const tbody = document.getElementById('ownerTransactionsTable');
+            if (transactions.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;">No transactions yet</td></tr>';
+                return;
+            }
+
+            let html = '';
+            transactions.forEach(trans => {
+                html += `
+                    <tr>
+                        <td>${trans.renter_email}</td>
+                        <td>${trans.storage_gb}</td>
+                        <td>₹${trans.price}</td>
+                        <td>${new Date(trans.rental_start).toLocaleDateString()}</td>
+                        <td>${new Date(trans.rental_end).toLocaleDateString()}</td>
+                        <td><span class="badge badge-${trans.status}">${trans.status}</span></td>
+                    </tr>
+                `;
+            });
+            tbody.innerHTML = html;
+        }
+
+        function loadRenterDashboard(data) {
+            document.getElementById('renterDashboard').style.display = 'block';
+            
+            loadRenterPlans(data.plans);
+            loadRenterPurchases(data.purchases);
+            updateStorageUsage(data.storage);
+        }
+
+        function loadRenterPlans(plans) {
+            const tbody = document.getElementById('renterPlansTable');
+            if (plans.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;">No plans available</td></tr>';
+                return;
+            }
+
+            let html = '';
+            plans.forEach((plan, index) => {
+                html += `
+                    <tr>
+                        <td>${index + 1}</td>
+                        <td>${plan.owner_email}</td>
+                        <td>${plan.storage_gb}</td>
+                        <td>₹${plan.price_per_month}</td>
+                        <td><span class="badge badge-active">${plan.status}</span></td>
+                        <td><button class="btn btn-sm" onclick="rentPlan(${plan.plan_id})">Rent</button></td>
+                    </tr>
+                `;
+            });
+            tbody.innerHTML = html;
+        }
+
+        function loadRenterPurchases(purchases) {
+            const tbody = document.getElementById('renterPurchasesTable');
+            if (purchases.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;">No purchases yet</td></tr>';
+                return;
+            }
+
+            let html = '';
+            purchases.forEach(purchase => {
+                html += `
+                    <tr>
+                        <td>${purchase.owner_email}</td>
+                        <td>${purchase.storage_gb}</td>
+                        <td>₹${purchase.price}</td>
+                        <td>${new Date(purchase.rental_start).toLocaleDateString()}</td>
+                        <td>${new Date(purchase.rental_end).toLocaleDateString()}</td>
+                        <td><span class="badge badge-${purchase.status}">${purchase.status}</span></td>
+                        <td><a href="file-view.html" class="btn btn-sm">Files</a></td>
+                    </tr>
+                `;
+            });
+            tbody.innerHTML = html;
+        }
+
+        function updateStorageUsage(storage) {
+            document.getElementById('totalRentedSpace').textContent = storage.total || 0;
+            document.getElementById('usedSpace').textContent = storage.used || 0;
+            document.getElementById('availableSpace').textContent = storage.available || 0;
+            
+            const percent = storage.total > 0 ? Math.round((storage.used / storage.total) * 100) : 0;
+            document.getElementById('usagePercent').textContent = percent;
+            document.getElementById('usagePercentage').style.width = percent + '%';
+        }
+
+        function rentPlan(planId) {
+            // Store plan ID in session/localStorage and redirect to payment
+            sessionStorage.setItem('selectedPlanId', planId);
+            window.location.href = 'payment.html';
+        }
+
+        function filterPlans() {
+            const searchTerm = document.getElementById('searchPlans').value.toLowerCase();
+            const rows = document.getElementById('renterPlansTable').querySelectorAll('tr');
+            
+            rows.forEach(row => {
+                const email = row.cells[1]?.textContent.toLowerCase() || '';
+                if (email.includes(searchTerm) || searchTerm === '') {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        }
+    </script>
+</body>
+</html>

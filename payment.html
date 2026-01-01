@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payment - Disk Space Rental System</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="navbar-container">
+            <div class="logo">
+                <i class="fas fa-server"></i>
+                <span>Disk Space Rental</span>
+            </div>
+            <ul class="nav-menu">
+                <li><a href="dashboard.html" class="nav-link">Dashboard</a></li>
+                <li><a href="backend/logout.php" class="btn btn-sm">Logout</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="auth-container">
+        <div class="auth-card" style="max-width: 600px;">
+            <h2><i class="fas fa-money-bill-wave"></i> Payment Details</h2>
+            
+            <!-- Rental Summary -->
+            <div class="summary-box">
+                <h3>Rental Agreement Summary</h3>
+                <div class="summary-content">
+                    <p><strong>Storage Provider:</strong> <span id="providerEmail">-</span></p>
+                    <p><strong>Storage Space:</strong> <span id="planStorage">-</span> GB</p>
+                    <p><strong>Duration:</strong> 1 month</p>
+                    <p><strong>Price per Month:</strong> ₹<span id="planPrice">-</span></p>
+                    <p style="font-size: 18px; font-weight: bold; color: #0056b3; border-top: 1px solid #ddd; padding-top: 10px; margin-top: 10px;">
+                        <strong>Total Cost: ₹<span id="totalCost">0</span></strong>
+                    </p>
+                </div>
+            </div>
+
+            <!-- Payment Form -->
+            <form id="paymentForm" onsubmit="generateQRCode(event)">
+                <h3 style="margin-top: 30px; margin-bottom: 15px;">Your Details</h3>
+
+                <div class="form-group">
+                    <label for="fullName"><i class="fas fa-user"></i> Full Name</label>
+                    <input type="text" id="fullName" name="fullName" placeholder="Enter your full name" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="email"><i class="fas fa-envelope"></i> Email Address</label>
+                    <input type="email" id="email" name="email" placeholder="your.email@example.com" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="phone"><i class="fas fa-phone"></i> Phone Number</label>
+                    <input type="tel" id="phone" name="phone" placeholder="9876543210" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="upiId"><i class="fas fa-mobile-alt"></i> UPI ID</label>
+                    <input type="text" id="upiId" name="upiId" placeholder="yourname@upi" required>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-full">Generate Payment QR Code</button>
+            </form>
+
+            <!-- QR Code Section -->
+            <div id="qrCodeContainer" style="display:none; margin-top: 30px; text-align: center;">
+                <h3>Scan to Pay</h3>
+                <p style="color: #666; margin-bottom: 20px;">Use any UPI app to scan and complete payment</p>
+                <div id="qrCode" style="display: inline-block;"></div>
+                <p style="font-size: 18px; font-weight: bold; margin-top: 20px;">
+                    Amount: <span style="color: #28a745;">₹<span id="qrAmount">0</span></span>
+                </p>
+                <p style="color: #666; margin-top: 20px;">After payment, click confirm below</p>
+                <button type="button" class="btn btn-primary" onclick="confirmPayment()" style="margin-top: 20px;">Confirm Payment</button>
+            </div>
+
+            <div id="successMessage" class="success-msg" style="display:none; margin-top: 20px;">
+                ✓ Payment successful! Redirecting to dashboard...
+            </div>
+
+            <div id="errorMessage" class="error-msg" style="display:none; margin-top: 20px;"></div>
+        </div>
+    </div>
+
+    <script>
+        let selectedPlanId = null;
+        let planData = null;
+
+        document.addEventListener('DOMContentLoaded', function() {
+            loadPlanData();
+        });
+
+        async function loadPlanData() {
+            selectedPlanId = sessionStorage.getItem('selectedPlanId');
+            if (!selectedPlanId) {
+                document.getElementById('errorMessage').textContent = 'No plan selected';
+                document.getElementById('errorMessage').style.display = 'block';
+                return;
+            }
+
+            try {
+                const response = await fetch(`backend/get_plan_details.php?planId=${selectedPlanId}`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    planData = data.plan;
+                    document.getElementById('providerEmail').textContent = data.plan.owner_email;
+                    document.getElementById('planStorage').textContent = data.plan.storage_gb;
+                    document.getElementById('planPrice').textContent = data.plan.price_per_month;
+                    document.getElementById('totalCost').textContent = data.plan.price_per_month;
+                } else {
+                    document.getElementById('errorMessage').textContent = 'Error loading plan details';
+                    document.getElementById('errorMessage').style.display = 'block';
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                document.getElementById('errorMessage').textContent = 'Error loading plan';
+                document.getElementById('errorMessage').style.display = 'block';
+            }
+        }
+
+        function generateQRCode(e) {
+            e.preventDefault();
+
+            const fullName = document.getElementById('fullName').value;
+            const email = document.getElementById('email').value;
+            const phone = document.getElementById('phone').value;
+            const upiId = document.getElementById('upiId').value;
+            const amount = document.getElementById('totalCost').textContent;
+
+            // UPI payment string
+            const upiString = `upi://pay?pa=${upiId}&pn=${encodeURIComponent('Disk Space Rental')}&am=${amount}&tn=Storage%20Rental%20Payment`;
+
+            // Clear previous QR code
+            document.getElementById('qrCode').innerHTML = '';
+
+            // Generate new QR code
+            new QRCode(document.getElementById('qrCode'), {
+                text: upiString,
+                width: 250,
+                height: 250,
+                colorDark: '#0056b3',
+                colorLight: '#ffffff'
+            });
+
+            document.getElementById('qrAmount').textContent = amount;
+            document.getElementById('qrCodeContainer').style.display = 'block';
+            document.getElementById('paymentForm').style.display = 'none';
+        }
+
+        async function confirmPayment() {
+            try {
+                const response = await fetch('backend/process_payment.php', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        planId: selectedPlanId,
+                        fullName: document.getElementById('fullName').value,
+                        email: document.getElementById('email').value,
+                        phone: document.getElementById('phone').value,
+                        upiId: document.getElementById('upiId').value,
+                        amount: document.getElementById('totalCost').textContent
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    document.getElementById('qrCodeContainer').style.display = 'none';
+                    document.getElementById('successMessage').style.display = 'block';
+                    setTimeout(() => {
+                        window.location.href = 'dashboard.html';
+                    }, 2000);
+                } else {
+                    document.getElementById('errorMessage').textContent = data.message || 'Payment failed';
+                    document.getElementById('errorMessage').style.display = 'block';
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                document.getElementById('errorMessage').textContent = 'Error processing payment';
+                document.getElementById('errorMessage').style.display = 'block';
+            }
+        }
+    </script>
+</body>
+</html>

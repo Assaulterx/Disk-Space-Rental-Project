@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Upload Files - Disk Space Rental System</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="navbar-container">
+            <div class="logo">
+                <i class="fas fa-server"></i>
+                <span>Disk Space Rental</span>
+            </div>
+            <ul class="nav-menu">
+                <li><a href="dashboard.html" class="nav-link">Dashboard</a></li>
+                <li><a href="file-view.html" class="nav-link">My Files</a></li>
+                <li><a href="backend/logout.php" class="btn btn-sm">Logout</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="auth-container">
+        <div class="auth-card" style="max-width: 600px;">
+            <h2><i class="fas fa-cloud-upload-alt"></i> Upload Files to Your Storage</h2>
+
+            <!-- Rental Selector -->
+            <div class="form-group">
+                <label for="activeRental"><i class="fas fa-list"></i> Select Active Rental</label>
+                <select id="activeRental" onchange="selectRental()">
+                    <option value="">-- Choose a rental --</option>
+                </select>
+                <span class="error-msg" id="rentalError"></span>
+            </div>
+
+            <!-- Rental Info -->
+            <div id="rentalInfo" style="display:none;" class="summary-box">
+                <h3>Rental Information</h3>
+                <div class="summary-content">
+                    <p><strong>Storage Owner:</strong> <span id="ownerEmail">-</span></p>
+                    <p><strong>Expiry Date:</strong> <span id="expiryDate">-</span></p>
+                    <p><strong>Space Remaining:</strong> <span id="spaceRemaining">-</span> GB</p>
+                </div>
+            </div>
+
+            <!-- File Upload Form -->
+            <form id="fileUploadForm" enctype="multipart/form-data" onsubmit="uploadFiles(event)">
+                <h3 style="margin-top: 30px; margin-bottom: 15px;">Upload Files</h3>
+                <input type="hidden" id="rentalId" name="rentalId">
+
+                <div class="form-group">
+                    <label for="fileInput"><i class="fas fa-file"></i> Select Files</label>
+                    <input type="file" id="fileInput" name="files[]" multiple accept="*/*" required>
+                    <small>You can select multiple files. Total size limit: 1GB per upload</small>
+                    <span class="error-msg" id="fileError"></span>
+                </div>
+
+                <div class="form-group">
+                    <label for="fileDescription"><i class="fas fa-sticky-note"></i> File Description (Optional)</label>
+                    <textarea id="fileDescription" name="description" rows="3" placeholder="Describe your files..."></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-full">Upload Files</button>
+            </form>
+
+            <!-- Upload Progress -->
+            <div id="uploadProgress" style="display:none; margin-top: 20px;">
+                <h4>Uploading: <span id="uploadFileName">file.txt</span></h4>
+                <p>Progress: <span id="uploadPercent">0</span>%</p>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill" style="width: 0%;"></div>
+                </div>
+            </div>
+
+            <!-- Success/Error Messages -->
+            <div id="successMessage" class="success-msg" style="display:none; margin-top: 20px;">
+                ✓ Files uploaded successfully! <a href="file-view.html" style="color: white; text-decoration: underline;">View files</a>
+            </div>
+
+            <div id="errorMessage" class="error-msg" style="display:none; margin-top: 20px;"></div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            loadActiveRentals();
+        });
+
+        async function loadActiveRentals() {
+            try {
+                const response = await fetch('backend/get_active_rentals.php');
+                const data = await response.json();
+
+                if (data.success && data.rentals.length > 0) {
+                    const select = document.getElementById('activeRental');
+                    data.rentals.forEach(rental => {
+                        const option = document.createElement('option');
+                        option.value = rental.rental_id;
+                        option.textContent = `${rental.owner_email} - ${rental.storage_gb}GB (Expires: ${new Date(rental.rental_end).toLocaleDateString()})`;
+                        select.appendChild(option);
+                    });
+                } else {
+                    document.getElementById('fileUploadForm').style.display = 'none';
+                    document.getElementById('rentalError').textContent = 'No active rentals found. Please purchase a rental first.';
+                    document.getElementById('rentalError').style.display = 'block';
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                document.getElementById('rentalError').textContent = 'Error loading rentals';
+                document.getElementById('rentalError').style.display = 'block';
+            }
+        }
+
+        function selectRental() {
+            const rentalId = document.getElementById('activeRental').value;
+            if (!rentalId) {
+                document.getElementById('rentalInfo').style.display = 'none';
+                return;
+            }
+
+            document.getElementById('rentalId').value = rentalId;
+
+            // Load rental details
+            loadRentalDetails(rentalId);
+        }
+
+        async function loadRentalDetails(rentalId) {
+            try {
+                const response = await fetch(`backend/get_rental_details.php?rentalId=${rentalId}`);
+                const data = await response.json();
+
+                if (data.success) {
+                    document.getElementById('ownerEmail').textContent = data.rental.owner_email;
+                    document.getElementById('expiryDate').textContent = new Date(data.rental.rental_end).toLocaleDateString();
+                    document.getElementById('spaceRemaining').textContent = data.rental.storage_gb;
+                    document.getElementById('rentalInfo').style.display = 'block';
+                }
+            } catch (error) {
+                console.error('Error:', error);
+            }
+        }
+
+        async function uploadFiles(e) {
+            e.preventDefault();
+
+            const rentalId = document.getElementById('rentalId').value;
+            const fileInput = document.getElementById('fileInput');
+            const files = fileInput.files;
+
+            if (!rentalId) {
+                document.getElementById('fileError').textContent = 'Please select a rental';
+                document.getElementById('fileError').style.display = 'block';
+                return;
+            }
+
+            if (files.length === 0) {
+                document.getElementById('fileError').textContent = 'Please select at least one file';
+                document.getElementById('fileError').style.display = 'block';
+                return;
+            }
+
+            // Check total size (1GB limit)
+            let totalSize = 0;
+            for (let file of files) {
+                totalSize += file.size;
+            }
+            if (totalSize > 1024 * 1024 * 1024) {
+                document.getElementById('fileError').textContent = 'Total file size exceeds 1GB limit';
+                document.getElementById('fileError').style.display = 'block';
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('rentalId', rentalId);
+            formData.append('description', document.getElementById('fileDescription').value);
+            for (let file of files) {
+                formData.append('files[]', file);
+            }
+
+            document.getElementById('fileUploadForm').style.display = 'none';
+            document.getElementById('uploadProgress').style.display = 'block';
+
+            try {
+                const xhr = new XMLHttpRequest();
+
+                xhr.upload.addEventListener('progress', function(e) {
+                    if (e.lengthComputable) {
+                        const percentComplete = (e.loaded / e.total) * 100;
+                        document.getElementById('progressFill').style.width = percentComplete + '%';
+                        document.getElementById('uploadPercent').textContent = Math.round(percentComplete);
+                    }
+                });
+
+                xhr.addEventListener('load', function() {
+                    if (xhr.status === 200) {
+                        const response = JSON.parse(xhr.responseText);
+                        if (response.success) {
+                            document.getElementById('uploadProgress').style.display = 'none';
+                            document.getElementById('successMessage').style.display = 'block';
+                        } else {
+                            document.getElementById('uploadProgress').style.display = 'none';
+                            document.getElementById('errorMessage').textContent = response.message || 'Upload failed';
+                            document.getElementById('errorMessage').style.display = 'block';
+                        }
+                    }
+                });
+
+                xhr.addEventListener('error', function() {
+                    document.getElementById('uploadProgress').style.display = 'none';
+                    document.getElementById('errorMessage').textContent = 'Upload error occurred';
+                    document.getElementById('errorMessage').style.display = 'block';
+                });
+
+                xhr.open('POST', 'backend/upload_file.php');
+                xhr.send(formData);
+            } catch (error) {
+                console.error('Error:', error);
+                document.getElementById('uploadProgress').style.display = 'none';
+                document.getElementById('errorMessage').textContent = 'Error uploading files';
+                document.getElementById('errorMessage').style.display = 'block';
+            }
+        }
+    </script>
+</body>
+</html>
